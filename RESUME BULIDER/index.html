@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume Builder</title>
+<style>
+:root{--bg:#eef1f4;--panel:#fff;--ink:#1d2430;--muted:#5d6877;--line:#d5dbe3;--accent:#1f4e79;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#14181e;--panel:#1d232b;--ink:#e6eaf0;--muted:#9aa5b4;--line:#323b47;--accent:#6aa6dd;--accent-ink:#0e1620}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.app{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;padding:20px;max-width:1400px;margin:auto}
+@media(max-width:900px){.app{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.form{max-height:calc(100vh - 40px);overflow:auto;position:sticky;top:20px}
+@media(max-width:900px){.form{position:static;max-height:none}}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+h2{font-size:15px;margin:20px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+input,textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+textarea{resize:vertical;min-height:62px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{border:1px dashed var(--line);border-radius:8px;padding:10px;margin:8px 0}
+button{font:inherit;font-size:13px;padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:#b3261e}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.preview-wrap{overflow:auto}
+/* The resume sheet always renders light, like paper */
+#resume{background:#fff;color:#222;width:210mm;min-height:297mm;margin:0 auto;padding:16mm 16mm;box-shadow:0 2px 14px rgba(0,0,0,.18);font-family:Georgia,"Times New Roman",serif;font-size:10.5pt;line-height:1.45}
+#resume h1{font-size:25pt;margin:0;letter-spacing:.3px;color:var(--rc,#1f4e79)}
+#resume .role{font-size:12pt;color:#444;margin:2px 0 6px}
+#resume .contact{font-size:9.5pt;color:#444;display:flex;flex-wrap:wrap;gap:4px 14px}
+#resume h3{font-size:11pt;margin:14px 0 5px;padding-bottom:2px;border-bottom:1.5px solid var(--rc,#1f4e79);color:var(--rc,#1f4e79);font-variant:small-caps;letter-spacing:.6px}
+#resume .entry{margin-bottom:7px;break-inside:avoid}
+#resume .head{display:flex;justify-content:space-between;gap:10px;font-weight:bold}
+#resume .head span.d{font-weight:normal;color:#555;font-size:9.5pt;white-space:nowrap}
+#resume .sm{color:#555;font-size:10pt}
+#resume ul{margin:3px 0 0 18px;padding:0}
+#resume p{margin:0}
+#resume .skills span{display:inline-block;border:1px solid #bbb;border-radius:3px;padding:0 7px;margin:2px 4px 2px 0;font-size:9.5pt}
+@media print{
+  body{background:#fff}
+  .form,.noprint{display:none!important}
+  .app{display:block;padding:0}
+  .panel.pv{border:0;padding:0;background:none}
+  #resume{box-shadow:none;margin:0;width:auto;min-height:0;padding:0}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel form" id="form">
+    <h1>Resume Builder</h1>
+    <p class="sub">Fill in your details. The resume updates live and saves in this browser.</p>
+
+    <h2 style="border:0;padding:0;margin-top:6px">Personal details</h2>
+    <label>Full name</label><input id="name">
+    <label>Job title / target role</label><input id="title">
+    <div class="row">
+      <div><label>Email</label><input id="email" type="email"></div>
+      <div><label>Phone</label><input id="phone"></div>
+    </div>
+    <div class="row">
+      <div><label>City, State</label><input id="location"></div>
+      <div><label>LinkedIn / GitHub / Portfolio</label><input id="link"></div>
+    </div>
+    <label>Professional summary</label><textarea id="summary"></textarea>
+
+    <h2>Education</h2>
+    <div id="edu-list"></div>
+    <button onclick="addItem('edu')">+ Add education</button>
+
+    <h2>Experience / Internships</h2>
+    <div id="exp-list"></div>
+    <button onclick="addItem('exp')">+ Add experience</button>
+
+    <h2>Projects</h2>
+    <div id="proj-list"></div>
+    <button onclick="addItem('proj')">+ Add project</button>
+
+    <h2>Skills</h2>
+    <label>Comma-separated (e.g. Python, SQL, Machine Learning)</label>
+    <textarea id="skills"></textarea>
+
+    <h2>Certifications &amp; achievements</h2>
+    <label>One per line</label>
+    <textarea id="certs"></textarea>
+
+    <h2>Style</h2>
+    <label>Accent colour</label>
+    <select id="color">
+      <option value="#1f4e79">Navy</option>
+      <option value="#2e7d32">Green</option>
+      <option value="#6a1b9a">Purple</option>
+      <option value="#b23a48">Crimson</option>
+      <option value="#222222">Black</option>
+    </select>
+
+    <div class="bar">
+      <button class="primary" onclick="window.print()">Download as PDF</button>
+      <button onclick="loadSample()">Fill sample data</button>
+      <button class="danger" onclick="resetAll()">Clear all</button>
+    </div>
+    <p class="sub" style="margin-top:10px">Tip: in the print dialog choose “Save as PDF” and turn off “Headers and footers”.</p>
+  </div>
+
+  <div class="panel pv preview-wrap"><div id="resume"></div></div>
+</div>
+
+<script>
+const KEY = 'resume-builder-v1';
+const FIELDS = ['name','title','email','phone','location','link','summary','skills','certs','color'];
+const SCHEMA = {
+  edu:  [['degree','Degree / Course'],['school','College / University'],['years','Years (e.g. 2023 – 2027)'],['score','CGPA / Percentage']],
+  exp:  [['role','Role'],['org','Company / Organisation'],['years','Duration'],['points','What you did (one point per line)','ta']],
+  proj: [['pname','Project name'],['tech','Tech used'],['link','Link (optional)'],['points','Details (one point per line)','ta']]
+};
+let data = { edu: [], exp: [], proj: [] };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+
+function save(){
+  const f = {}; FIELDS.forEach(k => f[k] = $(k).value);
+  try { localStorage.setItem(KEY, JSON.stringify({ f, data })); } catch(e){}
+}
+function load(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const o = JSON.parse(raw); FIELDS.forEach(k => { if(o.f && o.f[k] != null) $(k).value = o.f[k]; }); data = o.data || data; }
+  } catch(e){}
+  if(!data.edu.length) data.edu.push({});
+}
+
+function renderLists(){
+  for(const type of Object.keys(SCHEMA)){
+    $(type + '-list').innerHTML = data[type].map((it, i) => `
+      <div class="item">
+        ${SCHEMA[type].map(([k, lab, ta]) => `
+          <label>${lab}</label>
+          ${ta ? `<textarea data-t="${type}" data-i="${i}" data-k="${k}">${esc(it[k])}</textarea>`
+               : `<input data-t="${type}" data-i="${i}" data-k="${k}" value="${esc(it[k])}">`}`).join('')}
+        <div class="bar"><button class="danger" onclick="removeItem('${type}',${i})">Remove</button></div>
+      </div>`).join('');
+  }
+}
+function addItem(t){ data[t].push({}); renderLists(); update(); }
+function removeItem(t, i){ data[t].splice(i, 1); renderLists(); update(); }
+
+function renderResume(){
+  const v = k => $(k).value.trim();
+  const contact = [v('email'), v('phone'), v('location'), v('link')].filter(Boolean).map(esc).map(x => `<span>${x}</span>`).join('');
+  let h = `<h1>${esc(v('name') || 'Your Name')}</h1>`;
+  if(v('title')) h += `<div class="role">${esc(v('title'))}</div>`;
+  if(contact) h += `<div class="contact">${contact}</div>`;
+  if(v('summary')) h += `<h3>Summary</h3><p>${esc(v('summary'))}</p>`;
+
+  const edu = data.edu.filter(e => e.degree || e.school);
+  if(edu.length) h += `<h3>Education</h3>` + edu.map(e => `
+    <div class="entry"><div class="head"><span>${esc(e.degree)}</span><span class="d">${esc(e.years)}</span></div>
+    <div class="sm">${esc(e.school)}${e.score ? ' — ' + esc(e.score) : ''}</div></div>`).join('');
+
+  const exp = data.exp.filter(e => e.role || e.org);
+  if(exp.length) h += `<h3>Experience</h3>` + exp.map(e => `
+    <div class="entry"><div class="head"><span>${esc(e.role)}</span><span class="d">${esc(e.years)}</span></div>
+    <div class="sm">${esc(e.org)}</div>
+    ${lines(e.points).length ? '<ul>' + lines(e.points).map(p => `<li>${esc(p)}</li>`).join('') + '</ul>' : ''}</div>`).join('');
+
+  const pr = data.proj.filter(e => e.pname);
+  if(pr.length) h += `<h3>Projects</h3>` + pr.map(e => `
+    <div class="entry"><div class="head"><span>${esc(e.pname)}</span><span class="d">${esc(e.link)}</span></div>
+    ${e.tech ? `<div class="sm">Tech: ${esc(e.tech)}</div>` : ''}
+    ${lines(e.points).length ? '<ul>' + lines(e.points).map(p => `<li>${esc(p)}</li>`).join('') + '</ul>' : ''}</div>`).join('');
+
+  const sk = v('skills').split(',').map(s => s.trim()).filter(Boolean);
+  if(sk.length) h += `<h3>Skills</h3><div class="skills">${sk.map(s => `<span>${esc(s)}</span>`).join('')}</div>`;
+
+  const ce = lines($('certs').value);
+  if(ce.length) h += `<h3>Certifications &amp; Achievements</h3><ul>${ce.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
+
+  $('resume').style.setProperty('--rc', v('color') || '#1f4e79');
+  $('resume').innerHTML = h;
+}
+
+function update(){ renderResume(); save(); }
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset && t.dataset.t){ data[t.dataset.t][+t.dataset.i][t.dataset.k] = t.value; }
+  update();
+});
+$('color').addEventListener('change', update);
+
+function loadSample(){
+  const s = { name:'Ravi Kumar', title:'AI & Data Science Student', email:'ravi.kumar@example.com', phone:'+91 98765 43210', location:'Rajamahendravaram, Andhra Pradesh', link:'github.com/ravikumar',
+    summary:'B.Tech student in Artificial Intelligence and Data Science with hands-on experience in Python, machine learning and building small web apps. Looking for an internship to apply data skills to real problems.',
+    skills:'Python, SQL, Machine Learning, Pandas, HTML/CSS, JavaScript, Git',
+    certs:'Python for Data Science – NPTEL\nWinner, college hackathon 2025' };
+  FIELDS.forEach(k => { if(s[k] != null) $(k).value = s[k]; });
+  data = {
+    edu:[{degree:'B.Tech – AI & Data Science', school:'Your College Name', years:'2023 – 2027', score:'CGPA 8.4'}],
+    exp:[{role:'Data Science Intern', org:'Sample Company', years:'Jun 2026 – Aug 2026', points:'Cleaned and analysed sales data of 50k+ rows using Pandas\nBuilt a dashboard that cut weekly reporting time by 40%'}],
+    proj:[{pname:'Student Result Predictor', tech:'Python, scikit-learn, Flask', link:'github.com/ravikumar/predictor', points:'Trained a model to predict exam outcomes with 87% accuracy\nDeployed a simple web interface for teachers'}]
+  };
+  renderLists(); update();
+}
+function resetAll(){
+  if(!confirm('Clear all details?')) return;
+  FIELDS.forEach(k => { if(k !== 'color') $(k).value = ''; });
+  data = { edu:[{}], exp:[], proj:[] };
+  renderLists(); update();
+}
+
+load(); renderLists(); renderResume();
+</script>
+</body>
+</html>
